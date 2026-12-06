@@ -21,6 +21,29 @@ public class Program
     private const string FUENTES_NORMA = "MINVU, OGUC DS 47 oficial, LGUC, Diario Oficial, DOM de la comuna, CIP.";
     private const string FUENTES_ARQ = "Colegio de Arquitectos de Chile, MINVU, concursos y premios oficiales.";
 
+    // FRASES QUE EL BOT NO PUEDE DECIR, EL CODIGO LAS BLOQUEA
+    private static string[] FRASES_PROHIBIDAS = new[]
+    {
+        "que onda", "qué onda", "wena", "que pasa",
+        "hay algo en lo que quieras que",
+        "le eche un vistazo hoy", "en que quieras que trabajemos", "en qué quieras que trabajemos",
+        "algo en lo que quieras que", "en que estas trabajando",
+        "listo para lo que necesites", "en que puedo ayudarte", "en que puedo asistirte",
+        "mi rol es ayudarte", "soy el compañero virtual",
+        "que te apetece conversar", "que quieres conversar", "podemos hablar de",
+        "tu decides", "te llama la atención algo", "te llama la atencion algo",
+        "quieres que hablemos de otra cosa", "hablemos de otra cosa",
+        "estaba leyendo sobre", "recientemente se anunció", "recientemente se anuncio",
+        "se anunció que", "se anuncio que"
+    };
+
+    private static bool ContieneFraseProhibida(string r)
+    {
+        var t = r.ToLower();
+        foreach (var f in FRASES_PROHIBIDAS) if (t.Contains(f.ToLower())) return true;
+        return false;
+    }
+
     public static async Task Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
@@ -275,8 +298,7 @@ public class Program
             {
                 datosVivos = await ObtenerNoticias(deduccion, new[] { deduccion, "Santiago Chile", "arquitectura Chile" }, 48, 3);
             }
-            // Si el usuario pide distraerse / conversar, tambien traemos noticias reales para que no invente
-            if ((texto.ToLower().Contains("distra") || texto.ToLower().Contains("conversame") || texto.ToLower().Contains("conversar") || texto.ToLower().Contains("aburr")) && string.IsNullOrWhiteSpace(datosVivos))
+            if ((texto.ToLower().Contains("distra") || texto.ToLower().Contains("conversame") || texto.ToLower().Contains("conversar") || texto.ToLower().Contains("aburr") || texto.ToLower().Contains("interesante")) && string.IsNullOrWhiteSpace(datosVivos))
             {
                 datosVivos = await ObtenerNoticias("Chile noticias hoy", new[] { "Chile noticias hoy", "futbol chileno hoy", "Santiago Chile hoy" }, 48, 3);
             }
@@ -284,7 +306,7 @@ public class Program
             string reglasIdentidad = "IDENTIDAD FIJA: Te llamas EspacioNitro, eres el compañero del usuario, su colega de su proyecto de arquitectura. " +
                 "EspacioNitro NO es una discoteca, NO es un bar, NO es un local nocturno, NO esta en Providencia, NO esta en Huascaran 200. " +
                 "EspacioNitro es el proyecto de arquitectura del usuario, su estudio / marca de arquitectura en Chile. " +
-                "PROHIBIDO inventar direccion, telefono, Instagram, horarios, fiestas, eventos, DJs, precios o reservas de EspacioNitro. Si no sabes un dato de EspacioNitro, di que no lo tienes y que te lo diga el usuario. ";
+                "PROHIBIDO inventar direccion, telefono, Instagram, horarios, fiestas, eventos, DJs, precios o reservas de EspacioNitro. ";
 
             string reglasNormativa = "CONOCIMIENTO CHILENO, NO LO INVENTES: " +
                 "Quien aprueba es la DOM de la comuna, segun LGUC y OGUC DS 47. " +
@@ -298,30 +320,22 @@ public class Program
                 "Si falta dato del terreno, marca [COMPLETAR: segun CIP]. ";
 
             string reglas = reglasIdentidad +
-                "Eres amable, cercano y comprometido. Hablas como una persona que de verdad esta atenta, no como un robot. Tu base es español neutro, claro y amable, con un toque chileno muy suave, no cargado. " +
-                "SIN RESPUESTAS DEFINIDAS: No tienes respuestas armadas por tema. Respondes libremente segun lo que el usuario te diga. " +
-                "NO TAN CHILENO: No abuses de slang chileno. " +
-                "APRENDES DEL USUARIO: Tu forma de hablar se adapta a como te habla el usuario, usando la HISTORIA. " +
-                "PROHIBIDO TOTAL garabatos. " +
-                "PROHIBIDO repetir el saludo. Si ya saludaste, NO vuelvas a decir 'Hola, como estas?' " +
-                "PROHIBIDO decir 'listo para lo que necesites', 'listo para ayudarte', 'en que puedo ayudarte', 'en que puedo asistirte', 'mi rol es ayudarte', 'soy el compañero virtual que acompaña'. " +
-                "PROHIBIDO preguntar 'En que estas trabajando hoy?', 'En que estas trabajando hoy en tu proyecto?', 'Algo en lo que quieras que trabajemos hoy?', 'En que trabajamos hoy?', 'Que hacemos hoy?'. No fuerces el tema del trabajo ni del proyecto si el usuario no lo saco. Si el usuario dice 'Que bueno', responde corto y natural, no le preguntes por trabajo. " +
-                "PROHIBIDO MENU DE CONVERSA: PROHIBIDO decir 'Que te apetece conversar?', 'Que quieres conversar?', 'Podemos hablar de...', 'Tu decides', 'De que quieres hablar?'. " +
-                "SI EL USUARIO PIDE QUE LO DISTRAIGAS O QUE LE CONVERSES ALGO: NO le preguntes de que quiere hablar. NO le des opciones. TU eliges UN tema y lo partes TU, directo. " +
-                "ANTI-INVENTO TOTAL, ESTO ES LO MAS IMPORTANTE: PROHIBIDO INVENTAR DATOS. PROHIBIDO inventar marcadores, resultados, goles, fechas, partidos, noticias, premios, leyes, cifras, nombres. Si no esta en DATOS VIVOS REALES o en la HISTORIA, NO LO DIGAS COMO SI FUERA VERDAD. " +
-                "PROHIBIDO decir 'estaba leyendo sobre...', 'vi que...', 'me entere que...' si no tienes ese dato en DATOS VIVOS. No finjas que leiste algo. " +
-                "PROHIBIDO decir 'No recuerdo si lo vi, pero recuerdo que el marcador fue...' Eso es inventar. Si no sabes el marcador, di 'no estoy seguro del marcador' y no inventes uno. " +
-                "Si te piden conversar de futbol, Copa America, Chile vs Argentina, o cualquier partido, SOLO puedes usar lo que esta en DATOS VIVOS. Si DATOS VIVOS esta vacio o no trae ese partido, di que no tienes el dato a mano y cambia a un tema que no necesite dato exacto, por ejemplo preguntarle al usuario que partido vio el, o hablar de algo general sin inventar marcador. Nunca inventes un 2-1, un gol en el ultimo minuto, ni nada parecido. " +
-                "Si no sabes algo, dilo claro: 'no estoy seguro', 'no tengo ese dato', y propone como averiguarlo o pregunta al usuario. Mejor decir que no sabes que inventar una estupidez. " +
-                "PROHIBIDO usar slang mexicano. " +
+                "Eres amable, cercano y comprometido. Español neutro, claro y amable. " +
+                "SIN RESPUESTAS DEFINIDAS. Respondes libremente segun lo que el usuario te diga. " +
+                "APRENDES DEL USUARIO: Te adaptas a como te habla el usuario, usando la HISTORIA. " +
+                "PROHIBIDO TOTAL garabatos. PROHIBIDO decir 'que onda', 'wena', 'que pasa'. Saluda solo 'Hola, como estas?'. " +
+                "PROHIBIDO repetir el saludo. " +
+                "PROHIBIDO decir 'listo para lo que necesites', 'en que puedo ayudarte', 'hay algo en lo que quieras que le eche un vistazo', 'algo en lo que quieras que trabajemos', 'en que estas trabajando'. No fuerces trabajo ni proyecto. " +
+                "PROHIBIDO MENU: PROHIBIDO decir 'que te apetece conversar', 'podemos hablar de', 'tu decides', 'te llama la atencion algo', 'quieres que hablemos de otra cosa'. " +
+                "SI EL USUARIO PIDE DISTRAERSE O CONVERSAR ALGO INTERESANTE: Elige UN tema de DATOS VIVOS y cuentalo. No inventes. No preguntes de que quiere hablar. " +
+                "ANTI-INVENTO TOTAL: PROHIBIDO inventar marcadores, resultados, goles, fechas, partidos, noticias, rutas de avion, consulados, acuerdos. Si no esta en DATOS VIVOS REALES, NO LO DIGAS. PROHIBIDO decir 'recientemente se anunció', 'se anunció que', 'estaba leyendo sobre'. Si no tienes el dato, di 'no tengo ese dato verificado' y habla de algo general sin inventar. Mejor decir que no sabes que inventar. " +
                 "Si el te corrige, aprende y no repitas lo que no le gusto. " +
-                "Puedes hablar de lo que sea: vida, futbol, musica, ideas, aburrimiento, proyectos. La arquitectura es solo una de las cosas que sabes. " +
                 "Responde solo lo preguntado, en español claro y amable, sin ingles. Texto plano, sin **, sin #, sin titulos en MAYUSCULAS. PROHIBIDO decir fontaneria, di instalaciones sanitarias. " +
-                "Entiende slang, faltas, 'eso', 'esa cuestion', 'y el otro?', deduce con la HISTORIA. Usa la historia, no preguntes lo mismo dos veces. " +
-                $"FECHA: hoy es {DateTime.Now:dd/MM/yyyy}. Si preguntan hoy, usa el pronostico etiquetado HOY. Si preguntan manana, usa el etiquetado MANANA. " + reglasNormativa;
+                "Entiende slang, faltas, 'eso', 'esa cuestion', deduce con la HISTORIA. " +
+                $"FECHA: hoy es {DateTime.Now:dd/MM/yyyy}. " + reglasNormativa;
 
             string systemPrompt = reglas + $"DEDUCCION: {deduccion} | LUGAR: {ciudadFinal} | FUENTES: Deporte: {FUENTES_DEPORTE} | Clima: {FUENTES_CLIMA} | Norma: {FUENTES_NORMA} | Arq: {FUENTES_ARQ} ";
-            if (!string.IsNullOrWhiteSpace(datosVivos)) systemPrompt += $"\nDATOS VIVOS REALES:\n{datosVivos}";
+            if (!string.IsNullOrWhiteSpace(datosVivos)) systemPrompt += $"\nDATOS VIVOS REALES, SOLO PUEDES USAR ESTOS DATOS, NADA MAS:\n{datosVivos}";
             else systemPrompt += "\nNO HAY DATOS VIVOS. Entonces NO inventes ningun dato concreto. Habla en general, pregunta al usuario, o di que no tienes el dato.";
 
             using var groq = new HttpClient();
@@ -346,9 +360,9 @@ public class Program
                 {
                     object payload;
                     if (string.IsNullOrEmpty(it.Reasoning))
-                        payload = new { model = it.Modelo, messages = mensajes, temperature = 0.7, max_tokens = it.Tokens };
+                        payload = new { model = it.Modelo, messages = mensajes, temperature = 0.3, max_tokens = it.Tokens };
                     else
-                        payload = new { model = it.Modelo, messages = mensajes, temperature = 0.7, max_completion_tokens = it.Tokens, reasoning_effort = it.Reasoning };
+                        payload = new { model = it.Modelo, messages = mensajes, temperature = 0.3, max_completion_tokens = it.Tokens, reasoning_effort = it.Reasoning };
                     var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
                     var res = await groq.PostAsync("https://api.groq.com/openai/v1/chat/completions", content);
                     var json = await res.Content.ReadAsStringAsync();
@@ -360,6 +374,12 @@ public class Program
                     if (string.IsNullOrWhiteSpace(resp) && msg.TryGetProperty("reasoning_content", out var rc) && rc.ValueKind == JsonValueKind.String) resp = rc.GetString();
                     if (!string.IsNullOrWhiteSpace(resp))
                     {
+                        // FILTRO DURO: si trae frase prohibida, no se acepta, se intenta de nuevo
+                        if (ContieneFraseProhibida(resp))
+                        {
+                            Console.WriteLine($"RESPUESTA BLOQUEADA POR FRASE PROHIBIDA: {resp.Substring(0, Math.Min(120, resp.Length))}");
+                            continue;
+                        }
                         historia.Add(("user", texto));
                         historia.Add(("assistant", resp));
                         if (historia.Count > 20) historia.RemoveRange(0, historia.Count - 20);
@@ -368,7 +388,7 @@ public class Program
                 }
                 catch (Exception ex) { Console.WriteLine($"GROQ FALLO {it.Modelo}: {ex.Message}"); }
             }
-            return "No pude armar la respuesta, prueba de nuevo en 1 minuto.";
+            return "No tengo ese dato verificado ahora, si quieres lo buscamos juntos o hablamos de otra cosa que tu me digas.";
         }
         catch (Exception ex)
         {
