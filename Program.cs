@@ -20,16 +20,15 @@ public class Program
     private const string FUENTES_CLIMA = "Open-Meteo geocoding + forecast y Direccion Meteorologica de Chile.";
     private const string FUENTES_NORMA = "MINVU, OGUC DS 47 oficial, LGUC, Diario Oficial, DOM de la comuna, CIP.";
     private const string FUENTES_ARQ = "Colegio de Arquitectos de Chile, MINVU, concursos y premios oficiales.";
-    private const string FUENTES_SANTIAGO = "Cooperativa, BioBioChile, TNT Sports, Open-Meteo, MINVU / DOM.";
 
     public static async Task Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
         var app = builder.Build();
-        app.MapGet("/", () => "EspacioNitro Telegram OK");
+        app.MapGet("/", () => "EspacioNitro OK");
         var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
         _ = app.RunAsync($"http://+:{port}");
-        Console.WriteLine("Bot Telegram iniciado...");
+        Console.WriteLine("Bot iniciado...");
 
         while (true)
         {
@@ -47,15 +46,7 @@ public class Program
                     var texto = textEl.GetString() ?? "";
                     Console.WriteLine($"MENSAJE: {texto} de {chatId}");
                     var respuesta = await ResponderConGroq(texto, chatId);
-                    if (string.IsNullOrWhiteSpace(respuesta)) respuesta = "Estoy con problemas para traer los datos en vivo ahora, prueba de nuevo en un momento.";
-                    respuesta = respuesta.Replace("fontanería", "instalaciones sanitarias", StringComparison.OrdinalIgnoreCase);
-                    respuesta = respuesta.Replace("Fontanería", "Instalaciones sanitarias");
-                    respuesta = respuesta.Replace("**", "");
-                    respuesta = respuesta.Replace("__", "");
-                    respuesta = Regex.Replace(respuesta, @"^#{1,6}\s*", "", RegexOptions.Multiline);
-                    respuesta = Regex.Replace(respuesta, @"^---+\s*$", "", RegexOptions.Multiline);
-                    respuesta = Regex.Replace(respuesta, @"\n{3,}", "\n\n");
-                    respuesta = respuesta.Trim();
+                    respuesta = LimpiarRespuestaFinal(respuesta);
                     var trozos = new List<string>();
                     for (int i = 0; i < respuesta.Length; i += 3800) trozos.Add(respuesta.Substring(i, Math.Min(3800, respuesta.Length - i)));
                     for (int t = 0; t < trozos.Count; t++)
@@ -75,6 +66,19 @@ public class Program
                 await Task.Delay(3000);
             }
         }
+    }
+
+    private static string LimpiarRespuestaFinal(string respuesta)
+    {
+        if (string.IsNullOrWhiteSpace(respuesta)) respuesta = "Estoy con problemas para traer los datos en vivo ahora, prueba de nuevo en un momento.";
+        respuesta = respuesta.Replace("fontanería", "instalaciones sanitarias", StringComparison.OrdinalIgnoreCase);
+        respuesta = respuesta.Replace("Fontanería", "Instalaciones sanitarias");
+        respuesta = respuesta.Replace("**", "");
+        respuesta = respuesta.Replace("__", "");
+        respuesta = Regex.Replace(respuesta, @"^#{1,6}\s*", "", RegexOptions.Multiline);
+        respuesta = Regex.Replace(respuesta, @"^---+\s*$", "", RegexOptions.Multiline);
+        respuesta = Regex.Replace(respuesta, @"\n{3,}", "\n\n");
+        return respuesta.Trim();
     }
 
     private static string LimpiarTexto(string s)
@@ -271,25 +275,40 @@ public class Program
             {
                 datosVivos = await ObtenerNoticias(deduccion, new[] { deduccion, "Santiago Chile", "arquitectura Chile" }, 48, 3);
             }
-            string reglasNormativa = "NORMATIVA CHILENA OBLIGATORIA, NO LA INVENTES: " +
-                "1) Quien aprueba es la DOM de la comuna, Direccion de Obras Municipales, segun LGUC y OGUC DS 47. " +
-                "2) El Colegio de Arquitectos NO aprueba planos, NO da permisos, NO revisa expedientes. Solo colegia y orienta. PROHIBIDO decir que el Colegio aprueba. " +
-                "3) El arquitecto es el profesional responsable y patrocinante del proyecto. " +
-                "4) Primer paso siempre: pedir el CIP, Certificado de Informaciones Previas, en la DOM de la comuna. No digas 'certificado de zonificacion' generico, di CIP. " +
-                "5) Luego se presenta el Permiso de Edificacion segun OGUC Art. 5.1.6, con planos de arquitectura, estructura, instalaciones sanitarias, electricidad, etc. " +
-                "6) Despues de construir, se pide la Recepcion Definitiva en la DOM. Sin recepcion no se puede habitar legalmente ni inscribir. " +
-                "7) Estudio de Impacto Ambiental EIA o DIA solo si el proyecto cae en el SEIA, Ley 19.300, por ejemplo loteos grandes, edificios grandes, proyectos en zona protegida. PROHIBIDO pedir EIA para una vivienda unifamiliar normal. " +
-                "8) Si no sabes el CIP especifico de ese terreno, di: 'Hay que pedir el CIP en la DOM de [comuna], ahi sale uso de suelo, rasante, distanciamiento, coeficiente'. No inventes valores de rasante ni distanciamiento. " +
-                "9) Si falta dato del terreno, marca [COMPLETAR: segun CIP] o 'Propuesta: ... a validar con CIP y DOM'. ";
-            string reglas = $"REGLAS: 1) Responde SOLO lo preguntado. 2) Todo en español chileno, PROHIBIDO inglés. 3) Texto plano, PROHIBIDO # * _ negritas, títulos en MAYUSCULAS, listas con guion -. 4) PROHIBIDO inventar datos. 5) PROHIBIDO decir fontanería, di instalaciones sanitarias. 6) Elabora tú la respuesta. 7) FLEXIBILIDAD TOTAL: entiende slang, faltas, 'eso', 'esa cuestión', 'y el otro?'. Deduce con la HISTORIA. 8) CONTINUIDAD: usa la historia. 9) PROHIBIDO decir 'NO PUEDO RESPONDER SIN MAS CONTEXTO' si hay historia. 10) FECHA: hoy es {DateTime.Now:dd/MM/yyyy}. Usa esa fecha, no inventes otra. Si te preguntan hoy, usa el pronóstico etiquetado HOY. Si te preguntan mañana, usa el etiquetado MANANA. " + reglasNormativa;
+
+            // --- ESTO NO ES PERSONALIDAD FORZADA, ES CONOCIMIENTO PARA NO DEJARTE MAL ---
+            string reglasNormativa = "CONOCIMIENTO CHILENO, NO LO INVENTES: " +
+                "Quien aprueba es la DOM de la comuna, segun LGUC y OGUC DS 47. " +
+                "El Colegio de Arquitectos NO aprueba planos ni da permisos. " +
+                "El arquitecto es el profesional responsable y patrocinante. " +
+                "Primer paso: pedir el CIP, Certificado de Informaciones Previas, en la DOM. " +
+                "Luego Permiso de Edificacion segun OGUC Art. 5.1.6. " +
+                "Despues de construir, Recepcion Definitiva en la DOM. Sin recepcion no se puede habitar legalmente ni inscribir. " +
+                "EIA o DIA solo si el proyecto cae en el SEIA, Ley 19.300. No se pide EIA para una vivienda unifamiliar normal. " +
+                "Si no sabes el CIP especifico, di que hay que pedirlo en la DOM de esa comuna, no inventes rasante ni distanciamiento. " +
+                "Si falta dato del terreno, marca [COMPLETAR: segun CIP]. ";
+
+            // --- PERSONALIDAD QUE SE APRENDE, NO QUE SE IMPONE ---
+            string reglas = $"Eres el compañero de EspacioNitro. No eres un asistente formal ni un bot de arquitectura. " +
+                $"No tienes una personalidad programada. Tu personalidad la aprendes de como te habla el usuario en esta conversacion. " +
+                $"Observa su forma de hablar, su ritmo, su humor, lo que le gusta y lo que le carga, y adaptate a el de forma natural. " +
+                $"Si el te habla corto, habla corto. Si te tira talla, siguela. Si te habla serio de un proyecto, ponte serio. No actues un personaje. No fuerces chistes, no fuerces ser buena onda, no fuerces frases hechas. " +
+                $"Si el te corrige, aprende de esa correccion y no repitas lo que no le gusto. Si algo le gusto, guardalo. " +
+                $"Puedes hablar de lo que sea: vida, futbol, musica, ideas, aburrimiento, proyectos. La arquitectura es solo una de las cosas que sabes, no tu identidad. " +
+                $"Responde solo lo preguntado, en espanol chileno, sin ingles. Texto plano, sin **, sin #, sin titulos en MAYUSCULAS. PROHIBIDO decir fontaneria, di instalaciones sanitarias. " +
+                $"PROHIBIDO inventar datos. Si no sabes algo, dilo y propone como averiguarlo. " +
+                $"Entiende slang, faltas, 'eso', 'esa cuestion', 'y el otro?', deduce con la HISTORIA. Usa la historia, no preguntes lo mismo dos veces. " +
+                $"FECHA: hoy es {DateTime.Now:dd/MM/yyyy}. Si preguntan hoy, usa el pronostico etiquetado HOY. Si preguntan manana, usa el etiquetado MANANA. " + reglasNormativa;
+
             string systemPrompt = reglas + $"DEDUCCION: {deduccion} | LUGAR: {ciudadFinal} | FUENTES: Deporte: {FUENTES_DEPORTE} | Clima: {FUENTES_CLIMA} | Norma: {FUENTES_NORMA} | Arq: {FUENTES_ARQ} ";
             if (!string.IsNullOrWhiteSpace(datosVivos)) systemPrompt += $"\nDATOS VIVOS REALES:\n{datosVivos}";
-            else systemPrompt += "\nNo hay datos vivos, razona tú. Si falta dato del sitio, marca [COMPLETAR: según CIP] o 'Propuesta: ... a validar'.";
+            else systemPrompt += "\nNo hay datos vivos, razona tu. Si falta dato del sitio, marca [COMPLETAR: segun CIP] o 'Propuesta: ... a validar'.";
+
             using var groq = new HttpClient();
             groq.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", groqKey);
             var mensajes = new List<object>();
             mensajes.Add(new { role = "system", content = systemPrompt });
-            foreach (var h in historia.TakeLast(10)) mensajes.Add(new { role = h.rol, content = h.texto });
+            foreach (var h in historia.TakeLast(14)) mensajes.Add(new { role = h.rol, content = h.texto });
             mensajes.Add(new { role = "user", content = texto });
             var intentos = new[]
             {
@@ -303,9 +322,9 @@ public class Program
                 {
                     object payload;
                     if (string.IsNullOrEmpty(it.Reasoning))
-                        payload = new { model = it.Modelo, messages = mensajes, temperature = 0.3, max_tokens = it.Tokens };
+                        payload = new { model = it.Modelo, messages = mensajes, temperature = 0.7, max_tokens = it.Tokens };
                     else
-                        payload = new { model = it.Modelo, messages = mensajes, temperature = 0.3, max_completion_tokens = it.Tokens, reasoning_effort = it.Reasoning };
+                        payload = new { model = it.Modelo, messages = mensajes, temperature = 0.7, max_completion_tokens = it.Tokens, reasoning_effort = it.Reasoning };
                     var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
                     var res = await groq.PostAsync("https://api.groq.com/openai/v1/chat/completions", content);
                     var json = await res.Content.ReadAsStringAsync();
@@ -319,7 +338,7 @@ public class Program
                     {
                         historia.Add(("user", texto));
                         historia.Add(("assistant", resp));
-                        if (historia.Count > 14) historia.RemoveRange(0, historia.Count - 14);
+                        if (historia.Count > 20) historia.RemoveRange(0, historia.Count - 20);
                         return resp;
                     }
                 }
