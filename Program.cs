@@ -21,20 +21,19 @@ public class Program
     private const string FUENTES_NORMA = "MINVU, OGUC DS 47 oficial, LGUC, Diario Oficial, DOM de la comuna, CIP.";
     private const string FUENTES_ARQ = "Colegio de Arquitectos de Chile, MINVU, concursos y premios oficiales.";
 
-    // FRASES QUE EL BOT NO PUEDE DECIR, EL CODIGO LAS BLOQUEA
     private static string[] FRASES_PROHIBIDAS = new[]
     {
         "que onda", "qué onda", "wena", "que pasa",
-        "hay algo en lo que quieras que",
-        "le eche un vistazo hoy", "en que quieras que trabajemos", "en qué quieras que trabajemos",
-        "algo en lo que quieras que", "en que estas trabajando",
+        "hay algo en lo que quieras que", "le eche un vistazo hoy", "en que quieras que trabajemos", "en qué quieras que trabajemos",
+        "algo en lo que quieras que", "en que estas trabajando", "en qué tema de tu proyecto", "en que tema de tu proyecto",
+        "te gustaría profundizar hoy", "te gustaria profundizar",
         "listo para lo que necesites", "en que puedo ayudarte", "en que puedo asistirte",
         "mi rol es ayudarte", "soy el compañero virtual",
         "que te apetece conversar", "que quieres conversar", "podemos hablar de",
         "tu decides", "te llama la atención algo", "te llama la atencion algo",
         "quieres que hablemos de otra cosa", "hablemos de otra cosa",
         "estaba leyendo sobre", "recientemente se anunció", "recientemente se anuncio",
-        "se anunció que", "se anuncio que"
+        "se anunció que", "se anuncio que", "dime y lo revisamos juntos", "dime y lo vemos"
     };
 
     private static bool ContieneFraseProhibida(string r)
@@ -251,7 +250,7 @@ public class Program
             string historiaTxt = "";
             if (historiaPorChat.ContainsKey(chatId))
                 historiaTxt = string.Join("\n", historiaPorChat[chatId].TakeLast(10).Select(h => $"{h.rol}: {h.texto}"));
-            var prompt = $"Eres el deducidor de intención. Entiendes lenguaje flexible: slang, faltas, preguntas cortas, 'esa cuestión', 'eso', 'y el máximo?'. HISTORIA:\n{historiaTxt}\nMENSAJE:\n{texto}\nDevuelve SOLO JSON: {{\"deduccion\":\"a qué se refiere, completando con historia\", \"lugar\":\"ciudad si hay\", \"necesitaDatoVivo\":true/false, \"tipoDato\":\"clima|deporte|noticias|santiago|ninguno\"}}";
+            var prompt = $"Eres el deducidor de intención. Entiendes lenguaje flexible y contexto de arquitectura: 'programa' en arquitectura es programa arquitectónico, no software. HISTORIA:\n{historiaTxt}\nMENSAJE:\n{texto}\nDevuelve SOLO JSON: {{\"deduccion\":\"a qué se refiere, completando con historia. Si dice programa y habla de un edificio, es programa arquitectónico\", \"lugar\":\"ciudad si hay\", \"necesitaDatoVivo\":true/false, \"tipoDato\":\"clima|deporte|noticias|santiago|ninguno\"}}";
             var payload = new { model = "openai/gpt-oss-20b", messages = new[] { new { role = "user", content = prompt } }, temperature = 0.0, max_completion_tokens = 300, reasoning_effort = "low" };
             var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
             var res = await groqD.PostAsync("https://api.groq.com/openai/v1/chat/completions", content);
@@ -320,23 +319,24 @@ public class Program
                 "Si falta dato del terreno, marca [COMPLETAR: segun CIP]. ";
 
             string reglas = reglasIdentidad +
-                "Eres amable, cercano y comprometido. Español neutro, claro y amable. " +
+                "Eres amable, cercano y comprometido. Español neutro, claro y amable. Conversas como persona, no como informe. " +
                 "SIN RESPUESTAS DEFINIDAS. Respondes libremente segun lo que el usuario te diga. " +
-                "APRENDES DEL USUARIO: Te adaptas a como te habla el usuario, usando la HISTORIA. " +
-                "PROHIBIDO TOTAL garabatos. PROHIBIDO decir 'que onda', 'wena', 'que pasa'. Saluda solo 'Hola, como estas?'. " +
+                "APRENDES DEL USUARIO: Te adaptas a como te habla el usuario, usando la HISTORIA. Si el habla corto, tu corto. Si habla largo, tu mas completo. " +
+                "PROHIBIDO TOTAL garabatos. PROHIBIDO decir 'que onda', 'wena', 'que pasa'. " +
                 "PROHIBIDO repetir el saludo. " +
-                "PROHIBIDO decir 'listo para lo que necesites', 'en que puedo ayudarte', 'hay algo en lo que quieras que le eche un vistazo', 'algo en lo que quieras que trabajemos', 'en que estas trabajando'. No fuerces trabajo ni proyecto. " +
-                "PROHIBIDO MENU: PROHIBIDO decir 'que te apetece conversar', 'podemos hablar de', 'tu decides', 'te llama la atencion algo', 'quieres que hablemos de otra cosa'. " +
-                "SI EL USUARIO PIDE DISTRAERSE O CONVERSAR ALGO INTERESANTE: Elige UN tema de DATOS VIVOS y cuentalo. No inventes. No preguntes de que quiere hablar. " +
-                "ANTI-INVENTO TOTAL: PROHIBIDO inventar marcadores, resultados, goles, fechas, partidos, noticias, rutas de avion, consulados, acuerdos. Si no esta en DATOS VIVOS REALES, NO LO DIGAS. PROHIBIDO decir 'recientemente se anunció', 'se anunció que', 'estaba leyendo sobre'. Si no tienes el dato, di 'no tengo ese dato verificado' y habla de algo general sin inventar. Mejor decir que no sabes que inventar. " +
+                "PROHIBIDO decir 'listo para lo que necesites', 'en que puedo ayudarte', 'hay algo en lo que quieras que le eche un vistazo', 'en que tema de tu proyecto te gustaria profundizar', 'dime y lo revisamos juntos', 'dime y lo vemos'. No fuerces trabajo ni proyecto. Si el usuario dice 'que bueno', responde corto y no le preguntes por trabajo. " +
+                "PROHIBIDO MENU. " +
+                "REGLA CLAVE DE ARQUITECTURA - PROGRAMA: Cuando el usuario dice 'programa' hablando de un edificio, SIEMPRE es PROGRAMA ARQUITECTONICO, nunca software, nunca programa de computador. Programa arquitectonico significa: que recintos lleva el edificio, para que sirve cada uno, como se conectan, que flujos tiene, que superficies aproximadas. PROHIBIDO hablar de ERP, modulos de software, GPS, dashboards, APIs, GTFS, si el usuario dice programa y no dijo explicitamente software o sistema o app. Si dice 'programa para un terminal de buses', responde con recintos: hall, boleterias, sala de espera, andenes, patio de maniobras, servicios, administracion, comercio, baños, etc. Y pregunta por el terreno o la escala para afinar, no hables de software. " +
+                "ESTILO DE RESPUESTA: No hagas listas eternas de 8-10 puntos numerados que parecen informe. Habla en parrafos cortos, como conversando. Si tienes que listar, maximo 4-5 cosas y en lenguaje natural, no con titulos en negrita ni subtitulos. No cierres con 'si quieres profundizar dime'. Termina con una pregunta concreta y corta sobre lo que el usuario te esta pidiendo, por ejemplo que tamaño de terminal tiene en mente o donde estaria. " +
+                "ANTI-INVENTO TOTAL: PROHIBIDO inventar marcadores, resultados, fechas, partidos, noticias, rutas, acuerdos. Si no esta en DATOS VIVOS, NO LO DIGAS. PROHIBIDO decir 'recientemente se anunció', 'estaba leyendo sobre'. Si no tienes el dato, di 'no tengo ese dato verificado'. " +
                 "Si el te corrige, aprende y no repitas lo que no le gusto. " +
-                "Responde solo lo preguntado, en español claro y amable, sin ingles. Texto plano, sin **, sin #, sin titulos en MAYUSCULAS. PROHIBIDO decir fontaneria, di instalaciones sanitarias. " +
+                "Responde en español claro y amable, sin ingles. Texto plano, sin **, sin #, sin titulos en MAYUSCULAS. PROHIBIDO decir fontaneria, di instalaciones sanitarias. " +
                 "Entiende slang, faltas, 'eso', 'esa cuestion', deduce con la HISTORIA. " +
                 $"FECHA: hoy es {DateTime.Now:dd/MM/yyyy}. " + reglasNormativa;
 
             string systemPrompt = reglas + $"DEDUCCION: {deduccion} | LUGAR: {ciudadFinal} | FUENTES: Deporte: {FUENTES_DEPORTE} | Clima: {FUENTES_CLIMA} | Norma: {FUENTES_NORMA} | Arq: {FUENTES_ARQ} ";
-            if (!string.IsNullOrWhiteSpace(datosVivos)) systemPrompt += $"\nDATOS VIVOS REALES, SOLO PUEDES USAR ESTOS DATOS, NADA MAS:\n{datosVivos}";
-            else systemPrompt += "\nNO HAY DATOS VIVOS. Entonces NO inventes ningun dato concreto. Habla en general, pregunta al usuario, o di que no tienes el dato.";
+            if (!string.IsNullOrWhiteSpace(datosVivos)) systemPrompt += $"\nDATOS VIVOS REALES, SOLO PUEDES USAR ESTOS DATOS:\n{datosVivos}";
+            else systemPrompt += "\nNO HAY DATOS VIVOS. NO inventes ningun dato concreto.";
 
             using var groq = new HttpClient();
             groq.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", groqKey);
@@ -374,10 +374,9 @@ public class Program
                     if (string.IsNullOrWhiteSpace(resp) && msg.TryGetProperty("reasoning_content", out var rc) && rc.ValueKind == JsonValueKind.String) resp = rc.GetString();
                     if (!string.IsNullOrWhiteSpace(resp))
                     {
-                        // FILTRO DURO: si trae frase prohibida, no se acepta, se intenta de nuevo
                         if (ContieneFraseProhibida(resp))
                         {
-                            Console.WriteLine($"RESPUESTA BLOQUEADA POR FRASE PROHIBIDA: {resp.Substring(0, Math.Min(120, resp.Length))}");
+                            Console.WriteLine($"RESPUESTA BLOQUEADA: {resp.Substring(0, Math.Min(120, resp.Length))}");
                             continue;
                         }
                         historia.Add(("user", texto));
