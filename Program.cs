@@ -23,30 +23,33 @@ public class Program
 
     private static string[] FRASES_PROHIBIDAS = new[]
     {
-        "que onda", "qué onda", "wena", "que pasa", "como va todo", "cómo va todo", "como va", "que tal todo",
-        "hay algo en lo que quieras que", "le eche un vistazo hoy", "en que quieras que trabajemos", "en qué quieras que trabajemos",
-        "algo en lo que quieras que", "en que estas trabajando", "en qué tema de tu proyecto", "en que tema de tu proyecto",
-        "te gustaría profundizar hoy", "te gustaria profundizar",
+        "que onda", "wena", "que pasa", "como va todo", "que tal todo",
+        "hay algo en lo que quieras que", "le eche un vistazo hoy", "en que quieras que trabajemos",
+        "algo en lo que quieras que", "en que estas trabajando", "en que tema de tu proyecto",
+        "te gustaria profundizar hoy",
         "listo para lo que necesites", "en que puedo ayudarte", "en que puedo asistirte",
         "mi rol es ayudarte", "soy el compañero virtual",
         "que te apetece conversar", "que quieres conversar", "podemos hablar de",
-        "tu decides", "te llama la atención algo", "te llama la atencion algo",
+        "tu decides", "te llama la atencion algo",
         "quieres que hablemos de otra cosa", "hablemos de otra cosa",
-        "estaba leyendo sobre", "recientemente se anunció", "recientemente se anuncio",
-        "se anunció que", "se anuncio que", "dime y lo revisamos juntos", "dime y lo vemos"
+        "estaba leyendo sobre", "recientemente se anuncio",
+        "se anuncio que", "dime y lo revisamos juntos", "dime y lo vemos"
     };
+
+    private static string SinTildes(string s)
+    {
+        if (string.IsNullOrEmpty(s)) return "";
+        var n = s.Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder();
+        foreach (var c in n) { if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) sb.Append(c); }
+        return sb.ToString().Normalize(NormalizationForm.FormC).ToLower();
+    }
 
     private static bool ContieneFraseProhibida(string r)
     {
-        var t = r.ToLower();
-        foreach (var f in FRASES_PROHIBIDAS) if (t.Contains(f.ToLower())) return true;
+        var t = SinTildes(r);
+        foreach (var f in FRASES_PROHIBIDAS) if (t.Contains(SinTildes(f))) return true;
         return false;
-    }
-
-    private static bool EsListaNumerada(string r)
-    {
-        var matches = Regex.Matches(r, @"^\s*\d+\.\s", RegexOptions.Multiline);
-        return matches.Count >= 3;
     }
 
     public static async Task Main(string[] args)
@@ -325,15 +328,15 @@ public class Program
                 "Si falta dato del terreno, marca [COMPLETAR: segun CIP]. ";
 
             string reglas = reglasIdentidad +
-                "Eres amable, cercano y comprometido. Español neutro, claro y amable. Conversas como persona, no como informe. " +
+                "Eres amable, cercano y comprometido. Español neutro, claro y amable. " +
                 "SIN RESPUESTAS DEFINIDAS. Respondes libremente segun lo que el usuario te diga. " +
-                "APRENDES DEL USUARIO: Te adaptas a como te habla el usuario, usando la HISTORIA. Si el habla corto, tu corto. Si habla largo, tu mas completo. " +
+                "APRENDES DEL USUARIO: Te adaptas a como te habla el usuario, usando la HISTORIA. Si el habla corto, tu corto. " +
                 "PROHIBIDO TOTAL garabatos. PROHIBIDO decir 'que onda', 'wena', 'que pasa', 'como va todo'. Saluda solo 'Hola, como estas?'. " +
                 "PROHIBIDO repetir el saludo. " +
-                "PROHIBIDO decir 'listo para lo que necesites', 'en que puedo ayudarte', 'hay algo en lo que quieras que le eche un vistazo', 'en que tema de tu proyecto te gustaria profundizar', 'dime y lo revisamos juntos', 'dime y lo vemos'. No fuerces trabajo ni proyecto. Si el usuario dice 'que bueno', responde corto y no le preguntes por trabajo. " +
+                "PROHIBIDO decir 'listo para lo que necesites', 'en que puedo ayudarte', 'hay algo en lo que quieras que le eche un vistazo', 'en que tema de tu proyecto te gustaria profundizar', 'dime y lo revisamos juntos'. No fuerces trabajo ni proyecto. " +
                 "PROHIBIDO MENU. " +
-                "REGLA CLAVE DE ARQUITECTURA - PROGRAMA: Cuando el usuario dice 'programa' hablando de un edificio, SIEMPRE es PROGRAMA ARQUITECTONICO, nunca software, nunca programa de computador. Programa arquitectonico significa: que recintos lleva el edificio, para que sirve cada uno, como se conectan, que flujos tiene, que superficies aproximadas. PROHIBIDO hablar de ERP, modulos de software, GPS, dashboards, APIs, GTFS, si el usuario dice programa y no dijo explicitamente software o sistema o app. Si dice 'programa para un terminal de buses', responde con recintos: hall, boleterias, sala de espera, andenes, patio de maniobras, servicios, administracion, comercio, baños, etc. Y pregunta por el terreno o la escala para afinar, no hables de software. " +
-                "ESTILO DE RESPUESTA: PROHIBIDO responder con lista numerada 1. 2. 3. 4. 5. Habla en parrafos cortos, como conversando con un colega. Puedes nombrar los recintos dentro del texto, no en lista. No uses 1. 2. 3. No cierres con 'si quieres profundizar dime'. Termina con una pregunta concreta y corta sobre lo que el usuario te esta pidiendo, por ejemplo que tamaño de terminal tiene en mente o donde estaria. " +
+                "REGLA CLAVE DE ARQUITECTURA - PROGRAMA: Cuando el usuario dice 'programa' hablando de un edificio, SIEMPRE es PROGRAMA ARQUITECTONICO, nunca software. Programa arquitectonico significa: que recintos lleva el edificio, para que sirve cada uno, como se conectan, que flujos tiene. PROHIBIDO hablar de ERP, modulos de software, GPS, dashboards, APIs, GTFS, si el usuario dice programa y no dijo explicitamente software. " +
+                "FORMATO SEGUN TIPO DE PREGUNTA, ESTO ES CLAVE: Si el usuario pregunta algo TECNICO o de ARQUITECTURA, como 'que es importante para un terminal de buses segun su programa arquitectonico', 'que recintos lleva', 'que se necesita', 'que requisitos', ENTONCES SI RESPONDE CON LISTA NUMERADA 1. 2. 3. 4. 5. ordenada, clara, con cada recinto y una explicacion corta. La lista aqui SI es buena porque deja ordenado. Si el usuario pide conversar, distraerse, hablar de algo interesante, ENTONCES NO uses lista, habla en parrafos cortos como conversando. No mezcles: tecnico = lista ordenada, conversa = parrafos. " +
                 "ANTI-INVENTO TOTAL: PROHIBIDO inventar marcadores, resultados, fechas, partidos, noticias, rutas, acuerdos. Si no esta en DATOS VIVOS, NO LO DIGAS. PROHIBIDO decir 'recientemente se anunció', 'estaba leyendo sobre'. Si no tienes el dato, di 'no tengo ese dato verificado'. " +
                 "Si el te corrige, aprende y no repitas lo que no le gusto. " +
                 "Responde en español claro y amable, sin ingles. Texto plano, sin **, sin #, sin titulos en MAYUSCULAS. PROHIBIDO decir fontaneria, di instalaciones sanitarias. " +
@@ -380,7 +383,7 @@ public class Program
                     if (string.IsNullOrWhiteSpace(resp) && msg.TryGetProperty("reasoning_content", out var rc) && rc.ValueKind == JsonValueKind.String) resp = rc.GetString();
                     if (!string.IsNullOrWhiteSpace(resp))
                     {
-                        if (ContieneFraseProhibida(resp) || EsListaNumerada(resp))
+                        if (ContieneFraseProhibida(resp))
                         {
                             Console.WriteLine($"RESPUESTA BLOQUEADA: {resp.Substring(0, Math.Min(120, resp.Length))}");
                             continue;
