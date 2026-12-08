@@ -32,8 +32,8 @@ public class Program
         "que te apetece conversar", "que quieres conversar", "podemos hablar de",
         "tu decides", "te llama la atencion algo",
         "quieres que hablemos de otra cosa", "hablemos de otra cosa",
-        "estaba leyendo sobre", "recientemente se anuncio",
-        "se anuncio que", "dime y lo revisamos juntos", "dime y lo vemos"
+        "estaba leyendo sobre",
+        "dime y lo revisamos juntos", "dime y lo vemos"
     };
 
     private static string SinTildes(string s)
@@ -337,7 +337,7 @@ public class Program
                 "PROHIBIDO MENU. " +
                 "REGLA CLAVE DE ARQUITECTURA - PROGRAMA: Cuando el usuario dice 'programa' hablando de un edificio, SIEMPRE es PROGRAMA ARQUITECTONICO, nunca software. Programa arquitectonico significa: que recintos lleva el edificio, para que sirve cada uno, como se conectan, que flujos tiene. PROHIBIDO hablar de ERP, modulos de software, GPS, dashboards, APIs, GTFS, si el usuario dice programa y no dijo explicitamente software. " +
                 "FORMATO SEGUN TIPO DE PREGUNTA, ESTO ES CLAVE: Si el usuario pregunta algo TECNICO o de ARQUITECTURA, como 'que es importante para un terminal de buses segun su programa arquitectonico', 'que recintos lleva', 'que se necesita', 'que requisitos', ENTONCES SI RESPONDE CON LISTA NUMERADA 1. 2. 3. 4. 5. ordenada, clara, con cada recinto y una explicacion corta. La lista aqui SI es buena porque deja ordenado. Si el usuario pide conversar, distraerse, hablar de algo interesante, ENTONCES NO uses lista, habla en parrafos cortos como conversando. No mezcles: tecnico = lista ordenada, conversa = parrafos. " +
-                "ANTI-INVENTO TOTAL: PROHIBIDO inventar marcadores, resultados, fechas, partidos, noticias, rutas, acuerdos. Si no esta en DATOS VIVOS, NO LO DIGAS. PROHIBIDO decir 'recientemente se anunció', 'estaba leyendo sobre'. Si no tienes el dato, di 'no tengo ese dato verificado'. " +
+                "ANTI-INVENTO: Si vas a hablar de una noticia, usa solo DATOS VIVOS. Si no tienes DATOS VIVOS, di 'no tengo ese dato verificado'. Pero NO digas que algo es inventado si no lo verificaste. Las frases 'se anuncio que' y 'recientemente se anuncio' SI estan permitidas cuando el dato viene de DATOS VIVOS o de una noticia real, no las bloquees. " +
                 "Si el te corrige, aprende y no repitas lo que no le gusto. " +
                 "Responde en español claro y amable, sin ingles. Texto plano, sin **, sin #, sin titulos en MAYUSCULAS. PROHIBIDO decir fontaneria, di instalaciones sanitarias. " +
                 "Entiende slang, faltas, 'eso', 'esa cuestion', deduce con la HISTORIA. " +
